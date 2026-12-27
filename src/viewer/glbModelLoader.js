@@ -266,12 +266,6 @@ export async function loadInstrumentModel(manifest, renderer, { isMobile = false
     }
   });
 
-  // Hide excluded/stand nodes configured in manifest
-  for (const hiddenName of modelCfg.hiddenNodes || []) {
-    const node = nodesByName.get(hiddenName);
-    if (node) node.visible = false;
-  }
-
   const rootNode = modelCfg.rootNodeName ? nodesByName.get(modelCfg.rootNodeName) : gltf.scene;
   if (!rootNode) {
     throw new Error(`Configured rootNodeName "${modelCfg.rootNodeName}" was not found in the GLB.`);
@@ -289,24 +283,6 @@ export async function loadInstrumentModel(manifest, renderer, { isMobile = false
     rootNode.updateMatrix();
   }
 
-  // Optional declarative node transform overrides configured in manifest.model.nodeTransforms
-  // (e.g., natural playing/resting pose for optional accessories such as a bow or mute).
-  for (const [nodeName, xform] of Object.entries(modelCfg.nodeTransforms || {})) {
-    const node = nodesByName.get(nodeName);
-    if (!node || !xform) continue;
-    if (Array.isArray(xform.position) && xform.position.length === 3) {
-      node.position.set(xform.position[0], xform.position[1], xform.position[2]);
-    }
-    if (Array.isArray(xform.rotation) && xform.rotation.length === 3) {
-      node.rotation.order = xform.rotationOrder || 'XYZ';
-      node.rotation.set(xform.rotation[0], xform.rotation[1], xform.rotation[2]);
-    }
-    if (Array.isArray(xform.scale) && xform.scale.length === 3) {
-      node.scale.set(xform.scale[0], xform.scale[1], xform.scale[2]);
-    }
-    node.updateMatrix();
-  }
-
   const scale = modelCfg.scale ?? 1;
   const centerOffset = modelCfg.centerOffset ?? [0, 0, 0];
 
@@ -320,6 +296,35 @@ export async function loadInstrumentModel(manifest, renderer, { isMobile = false
   // while removing those triangles from the source mesh (zero duplication) and preserving all vertex
   // attributes, UVs, normals, and materials.
   const meshSplitDiagnostics = applyMeshSplits(nodesByName, modelCfg.meshSplits || []);
+
+  // Hide excluded/stand/replaced nodes configured in manifest (including split nodes)
+  for (const hiddenName of modelCfg.hiddenNodes || []) {
+    const node = nodesByName.get(hiddenName);
+    if (node) node.visible = false;
+  }
+
+  // Optional declarative node transform overrides configured in manifest.model.nodeTransforms
+  // (e.g., natural playing/resting pose for optional accessories or seated fittings).
+  for (const [nodeName, xform] of Object.entries(modelCfg.nodeTransforms || {})) {
+    const node = nodesByName.get(nodeName);
+    if (!node || !xform) continue;
+    if (Array.isArray(xform.position) && xform.position.length === 3) {
+      node.position.set(xform.position[0], xform.position[1], xform.position[2]);
+    }
+    if (Array.isArray(xform.positionOffset) && xform.positionOffset.length === 3) {
+      node.position.x += xform.positionOffset[0];
+      node.position.y += xform.positionOffset[1];
+      node.position.z += xform.positionOffset[2];
+    }
+    if (Array.isArray(xform.rotation) && xform.rotation.length === 3) {
+      node.rotation.order = xform.rotationOrder || 'XYZ';
+      node.rotation.set(xform.rotation[0], xform.rotation[1], xform.rotation[2]);
+    }
+    if (Array.isArray(xform.scale) && xform.scale.length === 3) {
+      node.scale.set(xform.scale[0], xform.scale[1], xform.scale[2]);
+    }
+    node.updateMatrix();
+  }
 
   // Determine the set of named child glTF nodes to treat as distinct ownership boundaries
   const namedNodeSet = new Set(nodesByName.keys());

@@ -177,6 +177,7 @@ export function createTrumpetMechanismPlugin({ scene }) {
   const glbPistonNodes = [null, null, null];
   const glbPistonBasePos = [null, null, null];
   let mouthpieceBoreGroup = null;
+  const insideTranslucentMaterials = [];
 
   // Airflow animation state
   let airflowCurves = []; // [{ curve, isDetour, length }]
@@ -244,20 +245,20 @@ export function createTrumpetMechanismPlugin({ scene }) {
     pluginRoot.add(bellInnerMesh);
 
     // 1b. Authored hollow mouthpiece internal bore profile (cup 16.5 mm -> throat 3.7 mm -> flaring backbore 8.5 mm)
-    // Shown inside the translucent Grab3D mouthpiece in Inside/Airflow and Taken Apart modes
+    // Positioned to match the seated mouthpiece (shank inserted ~4.0 cm inside receiver/leadpipe; rim at X = -23.14)
     mouthpieceBoreGroup = new THREE.Group();
-    mouthpieceBoreGroup.position.set(-25.45, -1.01, -2.86);
+    mouthpieceBoreGroup.position.set(-23.05, -1.01, -2.86);
     mouthpieceBoreGroup.visible = false;
     const mpProfile = [
-      new THREE.Vector2(0.83, 0.0),   // 16.6 mm inner rim diameter at X = -25.45
+      new THREE.Vector2(0.83, 0.0),   // 16.6 mm inner rim diameter at X = -23.05
       new THREE.Vector2(0.80, 0.45),  // cup wall
       new THREE.Vector2(0.62, 1.15),  // mid cup
       new THREE.Vector2(0.32, 1.85),  // cup shoulder
-      new THREE.Vector2(0.185, 2.35), // 3.7 mm throat constriction (X ≈ -23.1)
+      new THREE.Vector2(0.185, 2.35), // 3.7 mm throat constriction (X ≈ -20.7)
       new THREE.Vector2(0.19, 2.95),  // throat exit
       new THREE.Vector2(0.28, 4.6),   // backbore taper
       new THREE.Vector2(0.36, 6.6),   // mid backbore
-      new THREE.Vector2(0.425, 8.5),  // 8.5 mm shank end (X ≈ -16.95)
+      new THREE.Vector2(0.425, 8.5),  // 8.5 mm shank end inside leadpipe
     ];
     const mpBoreGeo = new THREE.LatheGeometry(mpProfile, 28);
     mpBoreGeo.rotateZ(-Math.PI / 2);
@@ -272,32 +273,131 @@ export function createTrumpetMechanismPlugin({ scene }) {
     tagMesh(mpBoreMesh, 'mouthpiece-throat', { raycast: false });
     mouthpieceBoreGroup.add(mpBoreMesh);
     pluginRoot.add(mouthpieceBoreGroup);
-    registerExplode(mouthpieceBoreGroup, new THREE.Vector3(-8.5, 0, 0), ['mouthpiece-throat']);
+    registerExplode(mouthpieceBoreGroup, new THREE.Vector3(-9.5, 0, 0), ['mouthpiece-throat']);
 
-    // 2. Water key (spit valve) & cork on the bottom of the main tuning slide crook (X ≈ +11.4, Y ≈ -5.58, Z ≈ -0.92)
-    const waterKeyGroup = new THREE.Group();
-    waterKeyGroup.position.set(11.35, -5.58, -0.92);
-    const wkSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.3, 0.52), mats.brass.clone());
-    wkSaddle.position.set(-0.75, 0.08, 0);
-    const wkLever = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.4, 10), mats.brass.clone());
-    wkLever.rotation.z = Math.PI / 2 - 0.08;
-    wkLever.position.set(-0.15, -0.18, 0);
-    const wkThumb = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.18, 14), mats.brass.clone());
-    wkThumb.position.set(-1.82, -0.34, 0);
-    const wkCup = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 16), mats.brass.clone());
-    wkCup.position.set(1.12, -0.02, 0);
-    const wkCork = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.24, 16), mats.cork.clone());
-    wkCork.position.set(1.12, 0.16, 0);
-    for (const m of [wkSaddle, wkLever, wkThumb, wkCup, wkCork]) {
-      tagMesh(m, 'water-key');
-      waterKeyGroup.add(m);
+    // Helper: realistic water key (spit valve) assembly with saddle, hinge, coiled steel spring, lever, thumb paddle, cup & cork pad
+    function buildWaterKeyAssembly(partId) {
+      const g = new THREE.Group();
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.28, 0.46), mats.brass.clone());
+      saddle.position.set(-0.55, 0.14, 0);
+      const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.56, 10), mats.silver.clone());
+      hingePin.rotation.x = Math.PI / 2;
+      hingePin.position.set(-0.55, -0.02, 0);
+      const springCoil = new THREE.Mesh(buildHelicalSpringGeometry(0.16, 0.42, 4, 0.035), mats.steelSpring.clone());
+      springCoil.rotation.x = Math.PI / 2;
+      springCoil.position.set(-0.55, -0.02, -0.21);
+      const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 10), mats.brass.clone());
+      lever.rotation.z = Math.PI / 2 - 0.07;
+      lever.position.set(-0.15, -0.14, 0);
+      const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.16, 14), mats.brass.clone());
+      thumb.position.set(-1.72, -0.28, 0);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 16), mats.brass.clone());
+      cup.position.set(1.05, 0.04, 0);
+      const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.24, 16), mats.cork.clone());
+      cork.position.set(1.05, 0.22, 0);
+      const nipple = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.2, 14), mats.brass.clone());
+      nipple.position.set(1.05, 0.38, 0);
+      for (const m of [saddle, hingePin, springCoil, lever, thumb, cup, cork, nipple]) {
+        tagMesh(m, partId);
+        g.add(m);
+      }
+      return g;
     }
-    pluginRoot.add(waterKeyGroup);
-    registerExplode(waterKeyGroup, new THREE.Vector3(6.5, -2.8, 0), ['water-key']);
 
-    // 3. First-slide thumb saddle on top of 1st valve slide (X ≈ -6.5, Y ≈ -3.45, Z ≈ -1.2)
+    // 2a. Main Tuning Slide Water Key & Cork (flush on underside of main tuning slide lower bow at Y = -5.98)
+    const mainWaterKeyGroup = buildWaterKeyAssembly('water-key');
+    mainWaterKeyGroup.position.set(9.85, -6.48, -0.12);
+    pluginRoot.add(mainWaterKeyGroup);
+    registerExplode(mainWaterKeyGroup, new THREE.Vector3(6.5, -1.8, 0), ['water-key']);
+
+    // 2b. Lengthened Realistic 3rd Valve Slide (~27 cm total loop, extending from X=+2.6 to bow apex X=+12.35)
+    // Replaces Grab3D's stubby 3rd slide so proportions match a real Bb trumpet (as seen in trumpeter reference photo)
+    const slide3OuterMat = mats.brass.clone();
+    const slide3InnerMat = mats.silver.clone();
+    const slide3BowMat = mats.brass.clone();
+    insideTranslucentMaterials.push(slide3OuterMat, slide3InnerMat, slide3BowMat);
+
+    const slide3OuterGroup = new THREE.Group();
+    const s3OuterUpperCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.45, -4.58, -0.58),
+      new THREE.Vector3(5.2, -4.58, -1.08),
+      new THREE.Vector3(7.6, -4.58, -1.42),
+    ]);
+    const s3OuterLowerCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.45, -7.18, -0.58),
+      new THREE.Vector3(5.2, -7.18, -1.08),
+      new THREE.Vector3(7.6, -7.18, -1.42),
+    ]);
+    const s3OuterUpper = new THREE.Mesh(new THREE.TubeGeometry(s3OuterUpperCurve, 20, 0.59, 16, false), slide3OuterMat);
+    const s3OuterLower = new THREE.Mesh(new THREE.TubeGeometry(s3OuterLowerCurve, 20, 0.59, 16, false), slide3OuterMat);
+    // Slide-stop brace connecting outer 3rd slide legs
+    const s3OuterBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.5, 10), mats.brass.clone());
+    s3OuterBrace.position.set(6.4, -5.88, -1.26);
+    for (const m of [s3OuterUpper, s3OuterLower, s3OuterBrace]) {
+      tagMesh(m, 'valve-slide-3');
+      slide3OuterGroup.add(m);
+    }
+    pluginRoot.add(slide3OuterGroup);
+
+    const slide3InnerGroup = new THREE.Group();
+    const s3InnerUpperCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(6.8, -4.58, -1.32),
+      new THREE.Vector3(9.4, -4.58, -1.52),
+      new THREE.Vector3(10.8, -4.62, -1.58),
+    ]);
+    const s3InnerLowerCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(6.8, -7.18, -1.32),
+      new THREE.Vector3(9.4, -7.18, -1.52),
+      new THREE.Vector3(10.8, -7.14, -1.58),
+    ]);
+    const s3BowCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(10.65, -4.6, -1.58),
+      new THREE.Vector3(11.65, -4.85, -1.6),
+      new THREE.Vector3(12.22, -5.38, -1.6),
+      new THREE.Vector3(12.38, -5.88, -1.6),
+      new THREE.Vector3(12.22, -6.38, -1.6),
+      new THREE.Vector3(11.65, -6.91, -1.6),
+      new THREE.Vector3(10.65, -7.16, -1.58),
+    ]);
+    const s3InnerUpper = new THREE.Mesh(new THREE.TubeGeometry(s3InnerUpperCurve, 18, 0.51, 16, false), slide3InnerMat);
+    const s3InnerLower = new THREE.Mesh(new THREE.TubeGeometry(s3InnerLowerCurve, 18, 0.51, 16, false), slide3InnerMat);
+    const s3Bow = new THREE.Mesh(new THREE.TubeGeometry(s3BowCurve, 28, 0.58, 16, false), slide3BowMat);
+    const s3FerruleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 16), mats.silver.clone());
+    s3FerruleTop.rotation.z = Math.PI / 2;
+    s3FerruleTop.position.set(10.65, -4.6, -1.58);
+    const s3FerruleBot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 16), mats.silver.clone());
+    s3FerruleBot.rotation.z = Math.PI / 2;
+    s3FerruleBot.position.set(10.65, -7.16, -1.58);
+    for (const m of [s3InnerUpper, s3InnerLower, s3Bow, s3FerruleTop, s3FerruleBot]) {
+      tagMesh(m, 'valve-slide-3');
+      slide3InnerGroup.add(m);
+    }
+    pluginRoot.add(slide3InnerGroup);
+    registerExplode(slide3InnerGroup, new THREE.Vector3(6.8, 0, 0), ['valve-slide-3']);
+
+    // 2c. Third-Slide Finger Ring mounted ON TOP of the 3rd valve slide (for in-play tuning extension with left ring finger)
+    const thirdRingGroup = new THREE.Group();
+    thirdRingGroup.position.set(8.6, -4.58, -1.48);
+    const trMount = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.45, 12), mats.brass.clone());
+    trMount.position.set(0, 0.52, 0);
+    const trRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.16, 14, 32), mats.brass.clone());
+    trRing.position.set(0, 1.48, 0);
+    for (const m of [trMount, trRing]) {
+      tagMesh(m, 'third-slide-ring');
+      thirdRingGroup.add(m);
+    }
+    pluginRoot.add(thirdRingGroup);
+    registerExplode(thirdRingGroup, new THREE.Vector3(6.8, 0, 0), ['third-slide-ring']);
+
+    // 2d. Third-Slide Water Key & Cork (flush on underside of the lengthened 3rd valve slide bow at Y = -7.18)
+    const thirdWaterKeyGroup = buildWaterKeyAssembly('third-slide-water-key');
+    thirdWaterKeyGroup.position.set(10.05, -7.68, -1.58);
+    pluginRoot.add(thirdWaterKeyGroup);
+    registerExplode(thirdWaterKeyGroup, new THREE.Vector3(6.8, -1.8, 0), ['third-slide-water-key']);
+
+    // 3. First-slide thumb saddle centered cleanly ON TOP of 1st valve slide upper tube (Y = -3.99, Z = -1.52)
     const saddleGroup = new THREE.Group();
-    saddleGroup.position.set(-6.45, -3.35, -1.22);
+    saddleGroup.position.set(-6.45, -3.38, -1.52);
     const saddleCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.75, 0.85, 0),
       new THREE.Vector3(-0.68, 0.05, 0),
@@ -555,12 +655,12 @@ export function createTrumpetMechanismPlugin({ scene }) {
 
     const segments = [];
 
-    // Segment 1: Mouthpiece -> Receiver -> Leadpipe -> Main Tuning Slide bow -> Valve 3 entry (measured GLB centreline)
+    // Segment 1: Seated Mouthpiece -> Receiver -> Leadpipe -> Main Tuning Slide bow -> Valve 3 entry
     segments.push({
       isDetour: false,
       points: [
-        new THREE.Vector3(-25.4, -1.01, -2.86),
-        new THREE.Vector3(-20.0, -1.12, -2.72),
+        new THREE.Vector3(-23.05, -1.01, -2.86),
+        new THREE.Vector3(-19.0, -1.16, -2.68),
         new THREE.Vector3(-12.0, -1.48, -2.35),
         new THREE.Vector3(-2.0, -1.68, -2.14),
         new THREE.Vector3(6.5, -1.88, -1.92),
@@ -576,22 +676,28 @@ export function createTrumpetMechanismPlugin({ scene }) {
       ],
     });
 
-    // Valve 3: open straight-through OR detour along exact 3rd valve slide centreline (X=+2.59 -> +7.70)
+    // Valve 3: open straight-through OR detour along exact lengthened 3rd valve slide centreline (X=+2.45 -> +12.38)
     if (pressedValves[2]) {
       segments.push({
         isDetour: true,
         points: [
           new THREE.Vector3(3.15, -5.6, -0.26),
           new THREE.Vector3(2.19, -4.65, -0.42),
-          new THREE.Vector3(2.7, -4.58, -0.68),
-          new THREE.Vector3(4.75, -4.59, -1.0),
-          new THREE.Vector3(6.3, -4.62, -1.24),
-          new THREE.Vector3(7.35, -4.95, -1.25),
-          new THREE.Vector3(7.7, -5.88, -1.24),
-          new THREE.Vector3(7.35, -6.8, -1.23),
-          new THREE.Vector3(6.42, -7.19, -1.25),
-          new THREE.Vector3(4.72, -7.19, -1.0),
-          new THREE.Vector3(2.7, -7.18, -0.68),
+          new THREE.Vector3(2.8, -4.58, -0.65),
+          new THREE.Vector3(5.2, -4.58, -1.08),
+          new THREE.Vector3(7.6, -4.58, -1.42),
+          new THREE.Vector3(9.8, -4.59, -1.55),
+          new THREE.Vector3(10.85, -4.62, -1.58),
+          new THREE.Vector3(11.7, -4.88, -1.6),
+          new THREE.Vector3(12.24, -5.4, -1.6),
+          new THREE.Vector3(12.38, -5.88, -1.6),
+          new THREE.Vector3(12.24, -6.36, -1.6),
+          new THREE.Vector3(11.7, -6.88, -1.6),
+          new THREE.Vector3(10.85, -7.14, -1.58),
+          new THREE.Vector3(9.8, -7.17, -1.55),
+          new THREE.Vector3(7.6, -7.18, -1.42),
+          new THREE.Vector3(5.2, -7.18, -1.08),
+          new THREE.Vector3(2.8, -7.18, -0.65),
           new THREE.Vector3(2.19, -6.1, -0.35),
           new THREE.Vector3(1.1, -4.9, -0.32),
         ],
@@ -838,16 +944,16 @@ export function createTrumpetMechanismPlugin({ scene }) {
     // Stage: lips & mouthpiece vibration (bidirectional vertical lip buzz + directional airflow into throat)
     const sLips = makeStage('lips');
     const lipBuzz = makeDoubleArrow(
-      new THREE.Vector3(-27.1, -2.55, -2.86),
-      new THREE.Vector3(-27.1, 0.55, -2.86),
+      new THREE.Vector3(-24.7, -2.55, -2.86),
+      new THREE.Vector3(-24.7, 0.55, -2.86),
       goldArrowMat
     );
     sLips.add(lipBuzz);
     tourOscillators.push({ obj: lipBuzz, basePos: lipBuzz.position.clone(), axis: 'y', amp: 0.32, speed: 5.2 });
     sLips.add(
       makeSingleArrow(
-        new THREE.Vector3(-26.4, -1.0, -2.86),
-        new THREE.Vector3(-19.0, -1.08, -2.75),
+        new THREE.Vector3(-24.0, -1.0, -2.86),
+        new THREE.Vector3(-17.4, -1.08, -2.75),
         tealArrowMat
       )
     );
@@ -882,16 +988,16 @@ export function createTrumpetMechanismPlugin({ scene }) {
     sPiston.add(pistonMotion);
     tourOscillators.push({ obj: pistonMotion, basePos: pistonMotion.position.clone(), axis: 'y', amp: 0.45, speed: 3.2 });
 
-    // Stage: intonation correction (bidirectional arrows on 1st-slide saddle & 3rd-slide ring)
+    // Stage: intonation correction (bidirectional arrows on 1st-slide saddle & lengthened 3rd-slide bow)
     const sIntonation = makeStage('intonation');
     const slide1Arrow = makeDoubleArrow(
-      new THREE.Vector3(-11.4, -4.6, -1.2),
-      new THREE.Vector3(-7.8, -4.6, -1.2),
+      new THREE.Vector3(-11.4, -4.6, -1.5),
+      new THREE.Vector3(-7.8, -4.6, -1.5),
       goldArrowMat
     );
     const slide3Arrow = makeDoubleArrow(
-      new THREE.Vector3(8.5, -5.6, -1.1),
-      new THREE.Vector3(12.2, -5.6, -1.1),
+      new THREE.Vector3(12.8, -5.88, -1.6),
+      new THREE.Vector3(16.4, -5.88, -1.6),
       tealArrowMat
     );
     sIntonation.add(slide1Arrow, slide3Arrow);
@@ -1150,6 +1256,20 @@ export function createTrumpetMechanismPlugin({ scene }) {
     airflowGroup.visible = viewMode === 'xray' || activeTourStage === 'valve-combos';
     if (mouthpieceBoreGroup) mouthpieceBoreGroup.visible = showInternals;
 
+    // Make authored lengthened 3rd slide translucent in Inside/Airflow so the orange detour loop shines through
+    for (const mat of insideTranslucentMaterials) {
+      if (showInside) {
+        mat.transparent = true;
+        mat.opacity = 0.34;
+        mat.depthWrite = false;
+      } else {
+        mat.transparent = false;
+        mat.opacity = 1.0;
+        mat.depthWrite = true;
+      }
+      mat.needsUpdate = true;
+    }
+
     // Show casing ports & internal piston ports/passages ONLY in Inside/Airflow or Taken Apart (zero wall grazing in Normal mode)
     for (const asm of valveAssemblies) {
       if (asm.casingPortsGroup) asm.casingPortsGroup.visible = showInternals;
@@ -1228,8 +1348,8 @@ export function createTrumpetMechanismPlugin({ scene }) {
   function resolveCombinedHit(hit, { nodeName }) {
     const x = hit.point.x;
     if (nodeName === 'Mouthpiece') {
-      if (x <= -24.1) return 'mouthpiece-rim-cup';
-      if (x <= -21.8) return 'mouthpiece-throat';
+      if (x <= -21.6) return 'mouthpiece-rim-cup';
+      if (x <= -19.4) return 'mouthpiece-throat';
       return 'mouthpiece-backbore';
     }
     if (nodeName === 'trumpet_body') {

@@ -19,6 +19,8 @@ Standalone interactive 3D B♭ piston trumpet anatomy explorer built on the reus
 - `src/instruments/trumpet/trumpetMechanismPlugin.js` — Brass valve/airflow mechanism plugin (authored internal valve geometry, spring compression, valve controls popover, dynamic airflow tubes/arrows, and physically accurate guided overlays).
 - `docs/instrument-explorer-rules.md` — Instrument Explorers Lane rules.
 
+The instrument depicted closely follows the anatomy of a real trumpet and is intended for educational purposes. Proportions and details may not meet manufacturing standards.
+
 ## Credits
 
 - **3D model:** Trumpet by Grab3D, CC0 — modified (body split into components, clean materials replacing photographic textures, internal piston passages/springs/guides/felts authored, 2nd valve slide/saddle/water key and hollow mouthpiece authored)

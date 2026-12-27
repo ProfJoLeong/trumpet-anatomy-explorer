@@ -66,6 +66,7 @@ export const trumpetManifest = {
         text: 'Step through the mechanism story—from lip buzz and piston passages to intonation slides, bell radiation, and valve history—or toggle Dimensions to inspect real-world measurements.',
       },
     ],
+    note: 'The instrument depicted closely follows the anatomy of a real trumpet and is intended for educational purposes. Proportions and details may not meet manufacturing standards.',
     creditsHeading: 'Credits',
   },
 
@@ -126,9 +127,14 @@ export const trumpetManifest = {
     rootRotationOrder: 'YXZ',
     scale: 100, // 1 m -> 100 cm
     centerOffset: [0, 0, -4.2],
-    hiddenNodes: [],
+    hiddenNodes: ['Valve_Slide_3', 'Third_Slide_Ring'],
     raycastExcludeNodes: [],
     varnishMaterialNames: ['lacquered_brass', 'silver_nickel'],
+    nodeTransforms: {
+      // Seat the tapered mouthpiece shank ~2.4 cm deeper inside the receiver & leadpipe
+      // so only rim, cup, throat, and upper backbore sit outside during play
+      Mouthpiece: { positionOffset: [-0.024, 0, 0] },
+    },
     nodeMaterialOverrides: {
       Mouthpiece: { name: 'silver_nickel', color: '#dde2e8', metalness: 0.93, roughness: 0.14, envMapIntensity: 1.15 },
       Mouthpiece_Receiver: { name: 'silver_nickel', color: '#d5dbe2', metalness: 0.91, roughness: 0.17, envMapIntensity: 1.1 },
@@ -214,11 +220,9 @@ export const trumpetManifest = {
     presetKey: 'taken-apart',
     // Offsets in GLB trumpet-local coordinates (meters; -X becomes world +X, +Z becomes world +Y, +Y becomes world +Z)
     offsets: {
-      Mouthpiece: [0.085, 0, 0], // slides left (-X) away from receiver
+      Mouthpiece: [0.095, 0, 0], // slides left (-X) completely out of receiver to reveal full tapered shank
       Main_Tuning_Slide: [-0.065, 0, 0], // slides right (+X)
       Valve_Slide_1: [0.058, 0, 0], // slides left (-X)
-      Valve_Slide_3: [-0.068, 0, 0], // slides right (+X)
-      Third_Slide_Ring: [-0.068, 0, 0], // moves with 3rd valve slide
     },
   },
 
@@ -324,8 +328,8 @@ export const trumpetManifest = {
     mouthpiece: {
       label: 'Mouthpiece',
       shortLabel: 'Mouthpiece',
-      position: [-34, 4, -22],
-      target: [-21, -1.1, -2.6],
+      position: [-31, 4, -20],
+      target: [-19.4, -1.1, -2.6],
       mode: 'normal',
     },
     valves: {
@@ -369,7 +373,7 @@ export const trumpetManifest = {
       shortLabel: 'Rim & Cup',
       category: 'mouthpiece',
       isInternal: false,
-      anchor: [-25.2, -1.0, -2.86],
+      anchor: [-22.9, -1.0, -2.86],
       normal: [-0.85, 0.2, -0.48],
       focusRadius: 3.4,
       functionText:
@@ -383,7 +387,7 @@ export const trumpetManifest = {
       shortLabel: 'Throat',
       category: 'mouthpiece',
       isInternal: true,
-      anchor: [-22.6, -1.05, -2.8],
+      anchor: [-20.4, -1.05, -2.8],
       normal: [0, 0.25, -0.96],
       focusRadius: 3.2,
       functionText:
@@ -393,17 +397,17 @@ export const trumpetManifest = {
     },
     {
       id: 'mouthpiece-backbore',
-      name: 'Mouthpiece Backbore',
+      name: 'Mouthpiece Backbore & Shank',
       shortLabel: 'Backbore',
       category: 'mouthpiece',
       isInternal: true,
-      anchor: [-19.6, -1.1, -2.72],
+      anchor: [-18.4, -1.1, -2.72],
       normal: [0, 0.25, -0.96],
       focusRadius: 3.6,
       functionText:
-        'Gradually flares from the narrow throat down the shank into the leadpipe, controlling projection, intonation balance across registers, and blowing feel.',
+        'Gradually flares from the narrow throat down the tapered shank, which seats deeply inside the mouthpiece receiver and leadpipe during play. Switch to Taken Apart to slide the mouthpiece out and inspect the full shank.',
       material: 'Silver-plated brass tapered shank.',
-      dimensions: 'Tapers outward from the ~3.7 mm throat to ~8.5 mm at the shank end; overall mouthpiece length ~8.8 cm.',
+      dimensions: 'Tapers outward from the ~3.7 mm throat to ~8.5 mm at the shank tip; ~2.5–3.5 cm of shank seats inside the receiver.',
     },
     {
       id: 'mouthpiece-receiver',
@@ -415,7 +419,7 @@ export const trumpetManifest = {
       normal: [0, 0.3, -0.95],
       focusRadius: 3.5,
       functionText:
-        'A reinforced tapered sleeve brazed to the start of the leadpipe that holds the mouthpiece securely with a small internal gap before the leadpipe taper begins.',
+        'A reinforced tapered sleeve brazed to the start of the leadpipe that holds the seated mouthpiece shank securely with a small internal gap before the leadpipe taper begins.',
       material: 'Nickel-silver or brass reinforced collar.',
       dimensions: 'Approximately 1.9 cm long at the player end of the leadpipe.',
     },
@@ -449,17 +453,17 @@ export const trumpetManifest = {
     },
     {
       id: 'water-key',
-      name: 'Water Key & Cork',
-      shortLabel: 'Water Key',
+      name: 'Main Tuning Water Key & Cork',
+      shortLabel: 'Main Water Key',
       category: 'mouthpiece',
       isInternal: false,
-      anchor: [11.6, -6.55, -0.92],
-      normal: [0.3, -0.85, -0.45],
+      anchor: [10.4, -6.48, -0.12],
+      normal: [0.25, -0.85, -0.45],
       focusRadius: 4.0,
       functionText:
-        'A spring-loaded lever and cork seal at the lowest bend of the main tuning slide. Opening it lets condensed moisture drain cleanly out of the tubing without removing the slide.',
-      material: 'Brass lever and hinge with a natural cork pad sealing the drain nipple.',
-      dimensions: 'Lever ~3.6 cm long with a ~6 mm cork pad on the underside of the tuning crook.',
+        'A spring-loaded lever, coiled return spring, and natural cork seal at the lowest bend of the main tuning slide. Opening it lets condensed moisture drain cleanly out of the main tubing—paired with a second water key on the 3rd valve slide.',
+      material: 'Brass lever and saddle, steel torsion spring, and natural cork pad.',
+      dimensions: 'Lever ~3.2 cm long with a ~6 mm cork pad sealing the drain nipple on the main tuning bow.',
     },
 
     // ── Valve Section & Internal Mechanism ──
@@ -737,13 +741,13 @@ export const trumpetManifest = {
       shortLabel: '3rd Valve Slide',
       category: 'slides',
       isInternal: false,
-      anchor: [5.5, -5.8, -1.0],
-      normal: [0.45, -0.1, -0.88],
-      focusRadius: 5.8,
+      anchor: [8.6, -5.88, -1.52],
+      normal: [0.35, -0.1, -0.93],
+      focusRadius: 7.2,
       functionText:
-        'The longest valve loop, adding roughly 27 cm of tubing when Valve 3 is pressed (−3 semitones). Extends smoothly forward via the 3rd-slide ring to correct sharp low notes (especially 1+3 and 1+2+3).',
-      material: 'Lacquered yellow brass crook with free-gliding nickel-silver slide legs.',
-      dimensions: 'Adds ~27 cm effective path length (−3 semitones).',
+        'The longest of the three valve loops, extending forward alongside the main tuning slide to add roughly 27 cm of tubing when Valve 3 is pressed (−3 semitones). Players glide it outward in play via the top-mounted finger ring to bring sharp low notes into tune.',
+      material: 'Lacquered yellow brass outer tubes and bow with free-gliding nickel-silver inner slide legs.',
+      dimensions: 'Adds ~27 cm effective path length (−3 semitones); extends nearly to the main tuning slide bow.',
     },
     {
       id: 'first-slide-saddle',
@@ -751,13 +755,13 @@ export const trumpetManifest = {
       shortLabel: '1st-Slide Saddle',
       category: 'slides',
       isInternal: false,
-      anchor: [-6.45, -2.95, -1.22],
+      anchor: [-6.45, -2.95, -1.52],
       normal: [-0.3, 0.55, -0.78],
       focusRadius: 4.2,
       functionText:
-        'A U-shaped saddle for the left thumb that lets the player extend the 1st valve slide smoothly while playing, bringing sharp notes like written E and A down into exact tune.',
+        'A U-shaped saddle mounted on top of the 1st valve slide for the left thumb, letting the player extend the 1st slide smoothly during play to bring sharp notes (such as written E and A) down into tune.',
       material: 'Lacquered yellow brass.',
-      dimensions: 'Mounted atop the 1st valve slide crook for comfortable left-thumb reach.',
+      dimensions: 'Mounted atop the 1st valve slide upper tube for comfortable left-thumb reach.',
     },
     {
       id: 'third-slide-ring',
@@ -765,13 +769,27 @@ export const trumpetManifest = {
       shortLabel: '3rd-Slide Ring',
       category: 'slides',
       isInternal: false,
-      anchor: [5.45, -4.6, -2.35],
-      normal: [0.25, -0.2, -0.95],
-      focusRadius: 4.4,
+      anchor: [8.6, -2.6, -1.48],
+      normal: [0.15, 0.55, -0.82],
+      focusRadius: 4.6,
       functionText:
-        'A ring for the left ring finger that pushes the 3rd valve slide outward during valve combinations 1+3 (low D) and 1+2+3 (low C♯), compensating for the extra tube length needed when valves combine.',
-      material: 'Lacquered yellow brass ring brazed to the 3rd valve slide.',
-      dimensions: 'Ring inner diameter ~20 mm; typical extension 1.5–3.0 cm on low D and C♯.',
+        'Mounted on top of the 3rd valve slide for the player’s left ring finger. While playing, the trumpeter pushes the 3rd slide outward through this ring for real-time tuning adjustments—essential for lowering naturally sharp valve combinations like 1+3 (low D) and 1+2+3 (low C♯).',
+      material: 'Lacquered yellow brass ring brazed atop the upper 3rd-slide leg.',
+      dimensions: 'Ring inner diameter ~21 mm; typical in-play extension 1.5–3.0 cm on low D and C♯.',
+    },
+    {
+      id: 'third-slide-water-key',
+      name: '3rd-Slide Water Key & Cork',
+      shortLabel: '3rd-Slide Water Key',
+      category: 'slides',
+      isInternal: false,
+      anchor: [10.6, -7.68, -1.58],
+      normal: [0.25, -0.85, -0.45],
+      focusRadius: 4.2,
+      functionText:
+        'A second spring-loaded spit valve mounted on the lower bow of the long 3rd valve slide. Because moisture collects in this long lower loop whenever the 3rd valve is used, opening this water key drains it quickly without pulling the slide out.',
+      material: 'Brass lever and saddle, steel torsion spring, and natural cork pad.',
+      dimensions: 'Lever ~3.2 cm long with a ~6 mm cork pad on the underside of the 3rd valve slide bow.',
     },
 
     // ── Bell & Structural Hardware ──
@@ -850,12 +868,12 @@ export const trumpetManifest = {
   dimensions: [
     {
       id: 'dim-overall-len',
-      label: 'Overall Length',
-      value: '51.1 cm',
-      start: [-25.54, 10.6, 0],
+      label: 'Overall Length (mouthpiece seated)',
+      value: '48.7 cm',
+      start: [-23.14, 10.6, 0],
       end: [25.54, 10.6, 0],
       tickDir: [0, 1, 0],
-      extStartA: [-25.54, 0.3, -2.86],
+      extStartA: [-23.14, 0.3, -2.86],
       extStartB: [25.54, 7.8, 2.17],
     },
     {
@@ -883,11 +901,11 @@ export const trumpetManifest = {
       id: 'dim-mp-rim',
       label: 'Mouthpiece Inner Rim / Throat',
       value: '16–17 mm / 3.6–3.9 mm',
-      start: [-28.4, -2.35, -2.86],
-      end: [-28.4, 0.33, -2.86],
+      start: [-25.8, -2.35, -2.86],
+      end: [-25.8, 0.33, -2.86],
       tickDir: [1, 0, 0],
-      extStartA: [-25.54, -2.35, -2.86],
-      extStartB: [-25.54, 0.33, -2.86],
+      extStartA: [-23.14, -2.35, -2.86],
+      extStartB: [-23.14, 0.33, -2.86],
       accent: true,
     },
     {

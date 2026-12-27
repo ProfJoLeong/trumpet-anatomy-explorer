@@ -249,6 +249,7 @@ export async function createInstrumentViewer(mountEl, manifest) {
                         </section>`
                      : ''
                  }
+                 ${manifest.about?.note ? `<p class="about-note" style="margin:12px 0 0;padding:9px 11px;border-radius:8px;background:var(--surface-muted);border:1px solid var(--border);font-size:0.83rem;color:var(--ink-muted);">${manifest.about.note}</p>` : ''}
                  ${
                    manifest.credits
                      ? `<section class="about-credits-section">
