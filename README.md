@@ -25,7 +25,7 @@ Standalone interactive 3D B♭ piston trumpet anatomy explorer built on the reus
 - **Initial research leads:** Microsoft Copilot — independently checked before use
 - **Research verification, model inspection and prompt engineering:** Muse
 - **App development:** Antigravity
-- **Human direction and final verification:** Prof Jo Leong
+- **Human Architect and final verification:** Prof Jo Leong
 
 ## Local Development & Build
 

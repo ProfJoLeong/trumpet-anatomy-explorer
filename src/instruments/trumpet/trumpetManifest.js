@@ -90,7 +90,7 @@ export const trumpetManifest = {
         valueHtml: 'Antigravity',
       },
       {
-        label: 'Human direction and final verification',
+        label: 'Human Architect and final verification',
         valueHtml: 'Prof Jo Leong',
       },
     ],
