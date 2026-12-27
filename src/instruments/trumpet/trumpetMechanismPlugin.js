@@ -27,11 +27,12 @@ const PISTON_TRAVEL_CM = 1.32; // Realistic vertical piston stroke (~13.2 mm, st
 
 const COMBINATION_PRESETS = [
   { id: 'open', label: 'Open', valves: [false, false, false], semitones: 0, addedCm: 0, note: 'Shortest air column (open harmonics)' },
-  { id: '2', label: '2', valves: [false, true, false], semitones: 1, addedCm: 7, note: '2nd valve adds ~7 cm (−1 semitone)' },
   { id: '1', label: '1', valves: [true, false, false], semitones: 2, addedCm: 16, note: '1st valve adds ~16 cm (−2 semitones)' },
-  { id: '3', label: '3', valves: [false, false, true], semitones: 3, addedCm: 27, note: '3rd valve adds ~27 cm (−3 semitones; alt 1+2)' },
-  { id: '23', label: '2+3', valves: [false, true, true], semitones: 4, addedCm: 34, note: '2nd + 3rd adds ~34 cm (−4 semitones)' },
+  { id: '2', label: '2', valves: [false, true, false], semitones: 1, addedCm: 7, note: '2nd valve adds ~7 cm (−1 semitone)' },
+  { id: '3', label: '3', valves: [false, false, true], semitones: 3, addedCm: 27, note: '3rd valve adds ~27 cm (−3 semitones)' },
+  { id: '12', label: '1+2', valves: [true, true, false], semitones: 3, addedCm: 23, note: '1st + 2nd adds ~23 cm (−3 semitones)' },
   { id: '13', label: '1+3', valves: [true, false, true], semitones: 5, addedCm: 43, note: '1st + 3rd adds ~43 cm (−5 semitones; extend 3rd slide)' },
+  { id: '23', label: '2+3', valves: [false, true, true], semitones: 4, addedCm: 34, note: '2nd + 3rd adds ~34 cm (−4 semitones)' },
   { id: '123', label: '1+2+3', valves: [true, true, true], semitones: 6, addedCm: 50, note: 'All 3 valves add ~50 cm (−6 semitones; extend 1st & 3rd slides)' },
 ];
 
@@ -554,112 +555,137 @@ export function createTrumpetMechanismPlugin({ scene }) {
 
     const segments = [];
 
-    // Segment 1: Mouthpiece -> Receiver -> Leadpipe -> Main Tuning Slide -> Valve 3 entry
+    // Segment 1: Mouthpiece -> Receiver -> Leadpipe -> Main Tuning Slide bow -> Valve 3 entry (measured GLB centreline)
     segments.push({
       isDetour: false,
       points: [
-        new THREE.Vector3(-25.4, -1.0, -2.86),
-        new THREE.Vector3(-20.0, -1.1, -2.75),
-        new THREE.Vector3(-12.0, -1.45, -2.35),
-        new THREE.Vector3(-2.0, -1.62, -2.18),
-        new THREE.Vector3(6.5, -1.7, -2.02),
-        new THREE.Vector3(11.4, -1.9, -1.55),
-        new THREE.Vector3(12.6, -3.5, -0.95),
-        new THREE.Vector3(11.8, -5.2, -0.6),
-        new THREE.Vector3(6.8, -5.4, -0.4),
-        new THREE.Vector3(3.15, -4.65, -0.28),
+        new THREE.Vector3(-25.4, -1.01, -2.86),
+        new THREE.Vector3(-20.0, -1.12, -2.72),
+        new THREE.Vector3(-12.0, -1.48, -2.35),
+        new THREE.Vector3(-2.0, -1.68, -2.14),
+        new THREE.Vector3(6.5, -1.88, -1.92),
+        new THREE.Vector3(9.5, -1.98, -1.81),
+        new THREE.Vector3(10.9, -2.18, -1.58),
+        new THREE.Vector3(12.0, -2.8, -1.2),
+        new THREE.Vector3(12.48, -3.98, -0.86),
+        new THREE.Vector3(12.0, -5.05, -0.55),
+        new THREE.Vector3(10.8, -5.78, -0.2),
+        new THREE.Vector3(9.35, -5.99, -0.06),
+        new THREE.Vector3(6.2, -5.98, -0.16),
+        new THREE.Vector3(3.15, -5.6, -0.26),
       ],
     });
 
-    // Valve 3: open straight-through OR detour through 3rd valve slide (X=+2.19 -> +8.0)
+    // Valve 3: open straight-through OR detour along exact 3rd valve slide centreline (X=+2.59 -> +7.70)
     if (pressedValves[2]) {
       segments.push({
         isDetour: true,
         points: [
-          new THREE.Vector3(3.15, -4.65, -0.28),
-          new THREE.Vector3(2.19, -4.95, -0.55),
-          new THREE.Vector3(4.5, -4.75, -0.95),
-          new THREE.Vector3(7.6, -5.1, -1.05),
-          new THREE.Vector3(8.05, -6.15, -1.05),
-          new THREE.Vector3(6.9, -6.95, -0.95),
-          new THREE.Vector3(3.6, -6.75, -0.65),
-          new THREE.Vector3(2.19, -5.35, -0.28),
-          new THREE.Vector3(1.1, -4.65, -0.32),
+          new THREE.Vector3(3.15, -5.6, -0.26),
+          new THREE.Vector3(2.19, -4.65, -0.42),
+          new THREE.Vector3(2.7, -4.58, -0.68),
+          new THREE.Vector3(4.75, -4.59, -1.0),
+          new THREE.Vector3(6.3, -4.62, -1.24),
+          new THREE.Vector3(7.35, -4.95, -1.25),
+          new THREE.Vector3(7.7, -5.88, -1.24),
+          new THREE.Vector3(7.35, -6.8, -1.23),
+          new THREE.Vector3(6.42, -7.19, -1.25),
+          new THREE.Vector3(4.72, -7.19, -1.0),
+          new THREE.Vector3(2.7, -7.18, -0.68),
+          new THREE.Vector3(2.19, -6.1, -0.35),
+          new THREE.Vector3(1.1, -4.9, -0.32),
         ],
       });
     } else {
       segments.push({
         isDetour: false,
         points: [
-          new THREE.Vector3(3.15, -4.65, -0.28),
-          new THREE.Vector3(2.19, -4.0, -0.28),
-          new THREE.Vector3(1.1, -4.65, -0.32),
+          new THREE.Vector3(3.15, -5.6, -0.26),
+          new THREE.Vector3(2.19, -4.85, -0.28),
+          new THREE.Vector3(1.1, -4.9, -0.32),
         ],
       });
     }
 
-    // Valve 2: open straight-through OR detour through 2nd valve slide (Z=-0.35 -> -3.7)
+    // Valve 2: open straight-through OR detour along exact 2nd valve slide centreline (Z=-0.35 -> -3.45)
     if (pressedValves[1]) {
       segments.push({
         isDetour: true,
         points: [
-          new THREE.Vector3(1.1, -4.65, -0.32),
+          new THREE.Vector3(1.1, -4.9, -0.32),
           new THREE.Vector3(-0.21, -4.05, -0.7),
-          new THREE.Vector3(-0.21, -3.97, -2.55),
-          new THREE.Vector3(-0.21, -4.65, -3.72),
-          new THREE.Vector3(-0.21, -5.33, -2.55),
-          new THREE.Vector3(-0.21, -5.15, -0.65),
-          new THREE.Vector3(-1.4, -4.65, -0.38),
+          new THREE.Vector3(-0.21, -3.97, -1.75),
+          new THREE.Vector3(-0.21, -3.97, -2.75),
+          new THREE.Vector3(-0.21, -4.2, -3.28),
+          new THREE.Vector3(-0.21, -4.65, -3.45),
+          new THREE.Vector3(-0.21, -5.1, -3.28),
+          new THREE.Vector3(-0.21, -5.33, -2.75),
+          new THREE.Vector3(-0.21, -5.33, -1.75),
+          new THREE.Vector3(-0.21, -5.2, -0.65),
+          new THREE.Vector3(-1.4, -4.9, -0.38),
         ],
       });
     } else {
       segments.push({
         isDetour: false,
         points: [
-          new THREE.Vector3(1.1, -4.65, -0.32),
-          new THREE.Vector3(-0.21, -4.0, -0.35),
-          new THREE.Vector3(-1.4, -4.65, -0.38),
+          new THREE.Vector3(1.1, -4.9, -0.32),
+          new THREE.Vector3(-0.21, -4.7, -0.35),
+          new THREE.Vector3(-1.4, -4.9, -0.38),
         ],
       });
     }
 
-    // Valve 1: open straight-through OR detour through 1st valve slide (X=-2.61 -> -8.2)
+    // Valve 1: open straight-through OR detour along exact 1st valve slide centreline (X=-2.98 -> -7.88)
     if (pressedValves[0]) {
       segments.push({
         isDetour: true,
         points: [
-          new THREE.Vector3(-1.4, -4.65, -0.38),
-          new THREE.Vector3(-2.61, -4.25, -0.65),
-          new THREE.Vector3(-5.8, -4.2, -1.2),
-          new THREE.Vector3(-8.15, -4.85, -1.25),
-          new THREE.Vector3(-8.15, -5.95, -1.2),
-          new THREE.Vector3(-5.6, -6.35, -1.05),
-          new THREE.Vector3(-2.61, -5.25, -0.42),
-          new THREE.Vector3(-3.65, -4.55, -0.2),
+          new THREE.Vector3(-1.4, -4.9, -0.38),
+          new THREE.Vector3(-2.61, -4.15, -0.62),
+          new THREE.Vector3(-3.05, -3.99, -0.82),
+          new THREE.Vector3(-5.01, -3.99, -1.24),
+          new THREE.Vector3(-6.61, -4.05, -1.57),
+          new THREE.Vector3(-7.55, -4.38, -1.58),
+          new THREE.Vector3(-7.88, -5.28, -1.57),
+          new THREE.Vector3(-7.55, -6.15, -1.55),
+          new THREE.Vector3(-6.6, -6.52, -1.55),
+          new THREE.Vector3(-4.98, -6.59, -1.23),
+          new THREE.Vector3(-3.05, -6.58, -0.82),
+          new THREE.Vector3(-2.61, -5.8, -0.42),
+          new THREE.Vector3(-3.45, -5.23, -0.02),
         ],
       });
     } else {
       segments.push({
         isDetour: false,
         points: [
-          new THREE.Vector3(-1.4, -4.65, -0.38),
-          new THREE.Vector3(-2.61, -4.0, -0.42),
-          new THREE.Vector3(-3.65, -4.55, -0.2),
+          new THREE.Vector3(-1.4, -4.9, -0.38),
+          new THREE.Vector3(-2.61, -4.95, -0.36),
+          new THREE.Vector3(-3.45, -5.23, -0.02),
         ],
       });
     }
 
-    // Final Segment: Valve 1 exit -> Bell Tail bow -> Bell Flare -> Bell Rim exit
+    // Final Segment: Valve 1 exit -> Bell Tail lower tube -> Bell Bow semicircular bend -> Upper Bell Pipe -> Bell Rim (measured GLB centreline)
     segments.push({
       isDetour: false,
       points: [
-        new THREE.Vector3(-3.65, -4.55, -0.2),
-        new THREE.Vector3(-10.8, -3.5, 0.3),
-        new THREE.Vector3(-13.8, -1.1, 0.8),
-        new THREE.Vector3(-12.8, 1.0, 1.15),
-        new THREE.Vector3(-6.0, 1.35, 1.45),
-        new THREE.Vector3(4.0, 1.4, 1.85),
-        new THREE.Vector3(15.0, 1.41, 2.1),
+        new THREE.Vector3(-3.45, -5.23, -0.02),
+        new THREE.Vector3(-5.35, -5.43, 0.74),
+        new THREE.Vector3(-7.2, -5.59, 1.2),
+        new THREE.Vector3(-9.6, -5.56, 1.13),
+        new THREE.Vector3(-11.2, -5.36, 1.06),
+        new THREE.Vector3(-12.45, -4.85, 1.02),
+        new THREE.Vector3(-13.45, -3.75, 1.01),
+        new THREE.Vector3(-13.88, -2.05, 1.01),
+        new THREE.Vector3(-13.45, -0.42, 1.01),
+        new THREE.Vector3(-12.35, 0.78, 1.03),
+        new THREE.Vector3(-10.8, 1.32, 1.06),
+        new THREE.Vector3(-7.6, 1.42, 1.18),
+        new THREE.Vector3(-3.6, 1.41, 1.29),
+        new THREE.Vector3(4.0, 1.41, 1.53),
+        new THREE.Vector3(15.0, 1.41, 2.05),
         new THREE.Vector3(26.2, 1.41, 2.17),
       ],
     });
