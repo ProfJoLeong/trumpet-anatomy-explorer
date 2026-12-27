@@ -164,6 +164,7 @@ export function createTrumpetMechanismPlugin({ scene }) {
   let viewMode = 'normal';
   let explodeAmount = 0;
   let popoverOpen = false;
+  let popoverMinimized = false;
   let activeTourStage = null;
   const pressedValves = [false, false, false];
   const currentPress = [0, 0, 0]; // smooth 0..1 animation per valve
@@ -174,6 +175,7 @@ export function createTrumpetMechanismPlugin({ scene }) {
   const valveAssemblies = []; // per-valve references for animation
   const glbPistonNodes = [null, null, null];
   const glbPistonBasePos = [null, null, null];
+  let mouthpieceBoreGroup = null;
 
   // Airflow animation state
   let airflowCurves = []; // [{ curve, isDetour, length }]
@@ -239,6 +241,37 @@ export function createTrumpetMechanismPlugin({ scene }) {
     bellInnerMesh.position.set(12.8, 1.41, 2.17);
     tagMesh(bellInnerMesh, 'bell-flare', { raycast: false });
     pluginRoot.add(bellInnerMesh);
+
+    // 1b. Authored hollow mouthpiece internal bore profile (cup 16.5 mm -> throat 3.7 mm -> flaring backbore 8.5 mm)
+    // Shown inside the translucent Grab3D mouthpiece in Inside/Airflow and Taken Apart modes
+    mouthpieceBoreGroup = new THREE.Group();
+    mouthpieceBoreGroup.position.set(-25.45, -1.01, -2.86);
+    mouthpieceBoreGroup.visible = false;
+    const mpProfile = [
+      new THREE.Vector2(0.83, 0.0),   // 16.6 mm inner rim diameter at X = -25.45
+      new THREE.Vector2(0.80, 0.45),  // cup wall
+      new THREE.Vector2(0.62, 1.15),  // mid cup
+      new THREE.Vector2(0.32, 1.85),  // cup shoulder
+      new THREE.Vector2(0.185, 2.35), // 3.7 mm throat constriction (X ≈ -23.1)
+      new THREE.Vector2(0.19, 2.95),  // throat exit
+      new THREE.Vector2(0.28, 4.6),   // backbore taper
+      new THREE.Vector2(0.36, 6.6),   // mid backbore
+      new THREE.Vector2(0.425, 8.5),  // 8.5 mm shank end (X ≈ -16.95)
+    ];
+    const mpBoreGeo = new THREE.LatheGeometry(mpProfile, 28);
+    mpBoreGeo.rotateZ(-Math.PI / 2);
+    const mpBoreMat = new THREE.MeshStandardMaterial({
+      name: 'mouthpiece_internal_bore',
+      color: 0xc29242,
+      metalness: 0.72,
+      roughness: 0.28,
+      side: THREE.DoubleSide,
+    });
+    const mpBoreMesh = new THREE.Mesh(mpBoreGeo, mpBoreMat);
+    tagMesh(mpBoreMesh, 'mouthpiece-throat', { raycast: false });
+    mouthpieceBoreGroup.add(mpBoreMesh);
+    pluginRoot.add(mouthpieceBoreGroup);
+    registerExplode(mouthpieceBoreGroup, new THREE.Vector3(-8.5, 0, 0), ['mouthpiece-throat']);
 
     // 2. Water key (spit valve) & cork on the bottom of the main tuning slide crook (X ≈ +11.4, Y ≈ -5.58, Z ≈ -0.92)
     const waterKeyGroup = new THREE.Group();
@@ -391,58 +424,59 @@ export function createTrumpetMechanismPlugin({ scene }) {
 
       // Hollow-look piston sleeve (slightly translucent in Inside/Airflow so internal 3 passages shine through!)
       const pistonSleeveMat = mats.pistonAlloy.clone();
-      const pistonBody = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 4.9, 24), pistonSleeveMat);
+      const pistonBody = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 4.9, 24), pistonSleeveMat);
       tagMesh(pistonBody, pistonPartId);
       movingGroup.add(pistonBody);
 
       // Spring barrel (lower internal housing inside piston, stays cleanly inside casing when pressed)
-      const springBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 1.15, 20), mats.brass.clone());
+      const springBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 1.15, 20), mats.brass.clone());
       springBarrel.position.y = -1.6;
       tagMesh(springBarrel, 'spring-barrels');
       movingGroup.add(springBarrel);
 
-      // 3 Internal Curved Passages + 6 Ports per Piston
+      // 3 Internal Curved Passages + 6 Ports per Piston (hidden in opaque Normal mode so zero wall grazing)
       const passageGroup = new THREE.Group();
+      passageGroup.visible = false;
       // Passage A: Straight-through open passage (aligned with main bore when piston is UP)
       const passOpenCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.86, 0.45, 0),
+        new THREE.Vector3(-0.77, 0.45, 0),
         new THREE.Vector3(0, 0.48, 0.14),
-        new THREE.Vector3(0.86, 0.45, 0),
+        new THREE.Vector3(0.77, 0.45, 0),
       ]);
-      const passOpen = new THREE.Mesh(new THREE.TubeGeometry(passOpenCurve, 16, 0.34, 12, false), mats.passageInterior.clone());
+      const passOpen = new THREE.Mesh(new THREE.TubeGeometry(passOpenCurve, 16, 0.31, 12, false), mats.passageInterior.clone());
 
       // Passage B: Upper diagonal bypass passage (routes main bore into valve slide when piston is DOWN)
       const passBypassInCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.86, 1.42, 0),
-        new THREE.Vector3(-0.22, 1.05, -0.35),
-        new THREE.Vector3(0.0, 0.65, -0.86),
+        new THREE.Vector3(-0.77, 1.42, 0),
+        new THREE.Vector3(-0.2, 1.05, -0.32),
+        new THREE.Vector3(0.0, 0.65, -0.77),
       ]);
-      const passBypassIn = new THREE.Mesh(new THREE.TubeGeometry(passBypassInCurve, 16, 0.32, 12, false), mats.passageInterior.clone());
+      const passBypassIn = new THREE.Mesh(new THREE.TubeGeometry(passBypassInCurve, 16, 0.29, 12, false), mats.passageInterior.clone());
 
       // Passage C: Lower diagonal bypass passage (returns air from valve slide back to main bore when piston is DOWN)
       const passBypassOutCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.0, -0.58, -0.86),
-        new THREE.Vector3(0.24, -0.22, -0.35),
-        new THREE.Vector3(0.86, 0.08, 0),
+        new THREE.Vector3(0.0, -0.58, -0.77),
+        new THREE.Vector3(0.22, -0.22, -0.32),
+        new THREE.Vector3(0.77, 0.08, 0),
       ]);
-      const passBypassOut = new THREE.Mesh(new THREE.TubeGeometry(passBypassOutCurve, 16, 0.32, 12, false), mats.passageInterior.clone());
+      const passBypassOut = new THREE.Mesh(new THREE.TubeGeometry(passBypassOutCurve, 16, 0.29, 12, false), mats.passageInterior.clone());
 
       for (const m of [passOpen, passBypassIn, passBypassOut]) {
         tagMesh(m, 'piston-ports');
         passageGroup.add(m);
       }
 
-      // 6 Port Openings (dark recessed rings on the piston cylinder wall)
+      // 6 Port Openings (recessed cleanly at 0.76 inside the 0.95 casing inner wall)
       const portDefs = [
-        [-0.84, 0.45, 0, 0, Math.PI / 2],
-        [0.84, 0.45, 0, 0, Math.PI / 2],
-        [-0.84, 1.42, 0, 0, Math.PI / 2],
-        [0.0, 0.65, -0.84, 0, 0],
-        [0.0, -0.58, -0.84, 0, 0],
-        [0.84, 0.08, 0, 0, Math.PI / 2],
+        [-0.76, 0.45, 0, 0, Math.PI / 2],
+        [0.76, 0.45, 0, 0, Math.PI / 2],
+        [-0.76, 1.42, 0, 0, Math.PI / 2],
+        [0.0, 0.65, -0.76, 0, 0],
+        [0.0, -0.58, -0.76, 0, 0],
+        [0.76, 0.08, 0, 0, Math.PI / 2],
       ];
       for (const [px, py, pz, rx, ry] of portDefs) {
-        const portRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.06, 8, 18), mats.darkFelt.clone());
+        const portRim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.052, 8, 18), mats.darkFelt.clone());
         portRim.position.set(px, py, pz);
         portRim.rotation.set(rx, ry, 0);
         tagMesh(portRim, 'piston-ports');
@@ -500,6 +534,7 @@ export function createTrumpetMechanismPlugin({ scene }) {
         movingGroup,
         movingBaseY: movingGroup.position.y,
         pistonSleeveMat,
+        passageGroup,
         casingPortsGroup,
         springGroup,
         springMesh,
@@ -639,47 +674,94 @@ export function createTrumpetMechanismPlugin({ scene }) {
       airflowCurves.push({ curve, isDetour: seg.isDetour, length: len });
 
       const mat = seg.isDetour ? airflowDetourMat : airflowBaseMat;
-      const tubeGeo = new THREE.TubeGeometry(curve, Math.max(14, Math.round(len * 2.2)), seg.isDetour ? 0.26 : 0.21, 10, false);
+      const tubeGeo = new THREE.TubeGeometry(curve, Math.max(16, Math.round(len * 2.4)), seg.isDetour ? 0.31 : 0.21, 10, false);
       const tube = new THREE.Mesh(tubeGeo, mat);
       airflowGroup.add(tube);
 
-      // Directional arrowheads along the path so airflow direction is unmistakable
-      const arrowCount = Math.max(1, Math.floor(len / 11));
+      // Directional arrowheads along the path so airflow direction and detours are unmistakable
+      const arrowCount = seg.isDetour ? Math.max(2, Math.floor(len / 8)) : Math.max(1, Math.floor(len / 11));
       for (let a = 1; a <= arrowCount; a++) {
         const u = a / (arrowCount + 1);
         const pt = curve.getPointAt(u);
         const tan = curve.getTangentAt(u).normalize();
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(seg.isDetour ? 0.56 : 0.46, 1.1, 12), mat);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(seg.isDetour ? 0.64 : 0.46, seg.isDetour ? 1.25 : 1.05, 12), mat);
         cone.position.copy(pt);
         cone.quaternion.setFromUnitVectors(up, tan);
         airflowGroup.add(cone);
       }
     }
 
-    // Animated pulsing airflow beads
-    const beadCount = 16;
-    const beadGeo = new THREE.SphereGeometry(0.36, 12, 10);
+    // High-contrast travelling airflow pulses: bright core + dark outline shell + 2 trailing tail dots
+    const beadCount = 14;
+    const coreGeo = new THREE.SphereGeometry(0.42, 14, 12);
+    const outlineGeo = new THREE.SphereGeometry(0.52, 14, 12);
+    const tailGeo1 = new THREE.SphereGeometry(0.3, 10, 8);
+    const tailGeo2 = new THREE.SphereGeometry(0.2, 10, 8);
+    const coreBaseMat = new THREE.MeshBasicMaterial({ color: 0xf4fcff });
+    const coreDetourMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x0b2236, side: THREE.BackSide });
+    const tailBaseMat = new THREE.MeshBasicMaterial({ color: 0x8be9ff, transparent: true, opacity: 0.78 });
+    const tailDetourMat = new THREE.MeshBasicMaterial({ color: 0xffc66d, transparent: true, opacity: 0.82 });
+
     for (let b = 0; b < beadCount; b++) {
-      const bead = new THREE.Mesh(beadGeo, airflowBeadBaseMat);
-      airflowGroup.add(bead);
-      airflowBeads.push({ mesh: bead, phase: b / beadCount });
+      const pulseGroup = new THREE.Group();
+      const core = new THREE.Mesh(coreGeo, coreBaseMat);
+      const outline = new THREE.Mesh(outlineGeo, outlineMat);
+      pulseGroup.add(core, outline);
+      airflowGroup.add(pulseGroup);
+
+      const tail1 = new THREE.Mesh(tailGeo1, tailBaseMat);
+      const tail2 = new THREE.Mesh(tailGeo2, tailBaseMat);
+      airflowGroup.add(tail1, tail2);
+
+      airflowBeads.push({
+        group: pulseGroup,
+        core,
+        tail1,
+        tail2,
+        coreBaseMat,
+        coreDetourMat,
+        tailBaseMat,
+        tailDetourMat,
+        phase: b / beadCount,
+      });
     }
+    updateAirflowBeads(0);
+  }
+
+  function sampleAirflowAt(globalU) {
+    const wrapped = ((globalU % 1) + 1) % 1;
+    let targetDist = wrapped * totalAirflowLength;
+    for (const seg of airflowCurves) {
+      if (targetDist <= seg.length || seg === airflowCurves[airflowCurves.length - 1]) {
+        const localU = Math.max(0, Math.min(1, targetDist / Math.max(0.001, seg.length)));
+        return { pos: seg.curve.getPointAt(localU), isDetour: seg.isDetour };
+      }
+      targetDist -= seg.length;
+    }
+    return null;
   }
 
   function updateAirflowBeads(timeSec) {
-    if (!airflowGroup.visible || airflowCurves.length === 0) return;
-    const speed = prefersReducedMotion ? 0 : 0.16;
+    if (airflowCurves.length === 0) return;
+    // Slow, easy-to-follow speed so students can visually track particles through each valve slide loop
+    const speed = prefersReducedMotion ? 0 : 0.085;
     for (const item of airflowBeads) {
-      const globalU = (item.phase + timeSec * speed) % 1;
-      let targetDist = globalU * totalAirflowLength;
-      for (const seg of airflowCurves) {
-        if (targetDist <= seg.length || seg === airflowCurves[airflowCurves.length - 1]) {
-          const localU = Math.max(0, Math.min(1, targetDist / Math.max(0.001, seg.length)));
-          item.mesh.position.copy(seg.curve.getPointAt(localU));
-          item.mesh.material = seg.isDetour ? airflowBeadDetourMat : airflowBeadBaseMat;
-          break;
-        }
-        targetDist -= seg.length;
+      const u0 = (item.phase + timeSec * speed) % 1;
+      const s0 = sampleAirflowAt(u0);
+      const s1 = sampleAirflowAt(u0 - 0.011);
+      const s2 = sampleAirflowAt(u0 - 0.021);
+      if (s0) {
+        item.group.position.copy(s0.pos);
+        item.core.material = s0.isDetour ? item.coreDetourMat : item.coreBaseMat;
+      }
+      if (s1) {
+        item.tail1.position.copy(s1.pos);
+        item.tail1.material = s1.isDetour ? item.tailDetourMat : item.tailBaseMat;
+      }
+      if (s2) {
+        item.tail2.position.copy(s2.pos);
+        item.tail2.material = s2.isDetour ? item.tailDetourMat : item.tailBaseMat;
       }
     }
   }
@@ -889,24 +971,66 @@ export function createTrumpetMechanismPlugin({ scene }) {
     }
 
     const stats = getCombinationStats();
+    const miniStatus = valvePopoverEl.querySelector('#valve-mini-status');
+    if (miniStatus) {
+      miniStatus.textContent = `${stats.comboLabel} · ${stats.semitones === 0 ? '0' : `−${stats.semitones}`} st · ~${stats.totalCm} cm`;
+    }
+
+    const v3Node = pressedValves[2] ? '<span class="route-detour">V3 slide</span>' : 'V3';
+    const v2Node = pressedValves[1] ? '<span class="route-detour">V2 slide</span>' : 'V2';
+    const v1Node = pressedValves[0] ? '<span class="route-detour">V1 slide</span>' : 'V1';
+
     const readout = valvePopoverEl.querySelector('#valve-readout');
     if (readout) {
       readout.innerHTML = `
-        <span>Valves: <strong>${stats.comboLabel}</strong></span>
-        <span>Pitch drop: <strong>${stats.semitones === 0 ? '0 (Open)' : `−${stats.semitones} semitone${stats.semitones > 1 ? 's' : ''}`}</strong></span>
-        <span>Air column: <strong>~${stats.totalCm} cm</strong> (+${stats.addedCm} cm)</span>
+        <div class="plugin-readout-row">
+          <span>Valves: <strong>${stats.comboLabel}</strong></span>
+          <span>Pitch: <strong>${stats.semitones === 0 ? '0 (Open)' : `−${stats.semitones} st`}</strong></span>
+          <span>Air: <strong>~${stats.totalCm} cm</strong></span>
+        </div>
+        <div class="plugin-readout-route">Path: MP → LP → MTS → ${v3Node} → ${v2Node} → ${v1Node} → Bell</div>
       `;
     }
   }
 
-  function setPopoverOpen(open) {
+  function setPopoverMinimized(minimized) {
+    popoverMinimized = Boolean(minimized);
+    if (valvePopoverEl) {
+      valvePopoverEl.classList.toggle('is-minimized', popoverMinimized);
+      const minBtn = valvePopoverEl.querySelector('#valve-popover-min');
+      if (minBtn) {
+        minBtn.innerHTML = popoverMinimized ? '+' : '&minus;';
+        minBtn.setAttribute('aria-expanded', String(!popoverMinimized));
+        minBtn.setAttribute('aria-label', popoverMinimized ? 'Expand valve controls' : 'Minimise valve controls');
+        minBtn.title = popoverMinimized ? 'Expand valve controls' : 'Minimise valve controls';
+      }
+    }
+    viewerCtx?.notifySafeAreaChange?.();
+  }
+
+  function setPopoverOpen(open, { frameCamera = false } = {}) {
     popoverOpen = Boolean(open);
     if (valvePopoverEl) valvePopoverEl.hidden = !popoverOpen;
     if (valveDockBtn) {
       valveDockBtn.classList.toggle('is-active', popoverOpen);
       valveDockBtn.setAttribute('aria-pressed', String(popoverOpen));
     }
-    viewerCtx?.requestRender?.(6);
+    if (popoverOpen && viewMode === 'normal') {
+      viewerCtx?.setViewMode?.('xray');
+    }
+    viewerCtx?.notifySafeAreaChange?.();
+    if (popoverOpen && frameCamera) {
+      viewerCtx?.animateCameraTo?.([-14, 11, -66], [0, -3.5, -0.8], 480);
+    }
+    viewerCtx?.requestRender?.(8);
+  }
+
+  function getSafeAreaInset({ width, height, mode }) {
+    if (!popoverOpen) return null;
+    if (mode === 'portrait-sheet') {
+      return { bottomPx: popoverMinimized ? 66 : Math.round(height * 0.36) };
+    }
+    return { leftPx: popoverMinimized ? 110 : Math.min(286, Math.round(width * 0.34)) };
   }
 
   function mountDockControl({ dockSlotEl, stageEl, requestRender, setViewMode }) {
@@ -918,7 +1042,7 @@ export function createTrumpetMechanismPlugin({ scene }) {
     valveDockBtn.textContent = 'Valves';
     valveDockBtn.title = 'Press and combine valves to see piston travel, spring compression, and airflow rerouting';
     valveDockBtn.addEventListener('click', () => {
-      setPopoverOpen(!popoverOpen);
+      setPopoverOpen(!popoverOpen, { frameCamera: true });
     });
     dockSlotEl.appendChild(valveDockBtn);
 
@@ -929,33 +1053,44 @@ export function createTrumpetMechanismPlugin({ scene }) {
     valvePopoverEl.setAttribute('role', 'region');
     valvePopoverEl.setAttribute('aria-label', 'Interactive piston valve controls');
     valvePopoverEl.innerHTML = `
+      <div class="plugin-sheet-handle" id="valve-sheet-handle" role="button" tabindex="0" aria-label="Minimise or expand valve controls">
+        <span class="plugin-sheet-pill" aria-hidden="true"></span>
+      </div>
       <div class="plugin-popover-header">
         <div>
-          <h3 class="plugin-popover-title">Piston Valves &amp; Tube Length</h3>
-          <div class="plugin-popover-sub">Press valves to redirect airflow through extra tubing</div>
+          <h3 class="plugin-popover-title">Valves &amp; Tube Length</h3>
+          <div class="plugin-popover-mini-status" id="valve-mini-status">Open · 0 st · ~138 cm</div>
         </div>
-        <button type="button" class="tour-icon-btn tour-close-btn" id="valve-popover-close" aria-label="Close valve controls">&times;</button>
+        <div class="plugin-popover-actions">
+          <button type="button" class="tour-icon-btn" id="valve-popover-min" aria-expanded="true" aria-label="Minimise valve controls" title="Minimise valve controls">&minus;</button>
+          <button type="button" class="tour-icon-btn tour-close-btn" id="valve-popover-close" aria-label="Close valve controls" title="Close valve controls">&times;</button>
+        </div>
       </div>
-      <div class="plugin-controls-row">
-        ${VALVE_CONFIGS.map(
-          (v, idx) => `
-            <button type="button" class="plugin-valve-btn" data-valve-idx="${idx}" aria-pressed="false">
-              <strong>${v.label}</strong>
-              <span>${v.slideLabel} · +${v.addedCm} cm</span>
-            </button>
-          `
-        ).join('')}
+      <div class="plugin-popover-body">
+        <div class="plugin-controls-row">
+          ${VALVE_CONFIGS.map(
+            (v, idx) => `
+              <button type="button" class="plugin-valve-btn" data-valve-idx="${idx}" aria-pressed="false">
+                <strong>${v.index}${v.index === 1 ? 'st' : v.index === 2 ? 'nd' : 'rd'} Valve</strong>
+                <span>−${v.semitones} st · +${v.addedCm}cm</span>
+              </button>
+            `
+          ).join('')}
+        </div>
+        <div class="plugin-preset-chips" aria-label="Seven standard valve combinations">
+          ${COMBINATION_PRESETS.map(
+            (c) => `<button type="button" class="plugin-chip" data-combo-id="${c.id}" title="${c.note}">${c.label}</button>`
+          ).join('')}
+        </div>
+        <div class="plugin-readout" id="valve-readout" aria-live="polite"></div>
       </div>
-      <div class="plugin-preset-chips" aria-label="Seven standard valve combinations">
-        ${COMBINATION_PRESETS.map(
-          (c) => `<button type="button" class="plugin-chip" data-combo-id="${c.id}" title="${c.note}">${c.label} (${c.semitones === 0 ? '0' : `−${c.semitones}`})</button>`
-        ).join('')}
-      </div>
-      <div class="plugin-readout" id="valve-readout" aria-live="polite"></div>
     `;
     stageEl.appendChild(valvePopoverEl);
 
     valvePopoverEl.querySelector('#valve-popover-close')?.addEventListener('click', () => setPopoverOpen(false));
+    valvePopoverEl.querySelector('#valve-popover-min')?.addEventListener('click', () => setPopoverMinimized(!popoverMinimized));
+    valvePopoverEl.querySelector('#valve-sheet-handle')?.addEventListener('click', () => setPopoverMinimized(!popoverMinimized));
+
     for (const btn of valvePopoverEl.querySelectorAll('[data-valve-idx]')) {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.valveIdx);
@@ -985,12 +1120,14 @@ export function createTrumpetMechanismPlugin({ scene }) {
 
   function syncInsideVisuals() {
     const showInside = viewMode === 'xray' || activeTourStage === 'valve-combos' || activeTourStage === 'piston-passages';
-    const showPorts = showInside || viewMode === 'explode';
+    const showInternals = showInside || viewMode === 'explode';
     airflowGroup.visible = viewMode === 'xray' || activeTourStage === 'valve-combos';
+    if (mouthpieceBoreGroup) mouthpieceBoreGroup.visible = showInternals;
 
-    // Make outer piston sleeves translucent in Inside/Airflow so the 6 ports & 3 internal passages are clearly visible!
+    // Show casing ports & internal piston ports/passages ONLY in Inside/Airflow or Taken Apart (zero wall grazing in Normal mode)
     for (const asm of valveAssemblies) {
-      if (asm.casingPortsGroup) asm.casingPortsGroup.visible = showPorts;
+      if (asm.casingPortsGroup) asm.casingPortsGroup.visible = showInternals;
+      if (asm.passageGroup) asm.passageGroup.visible = showInternals;
       const mat = asm.pistonSleeveMat;
       if (showInside) {
         mat.transparent = true;
@@ -1132,6 +1269,7 @@ export function createTrumpetMechanismPlugin({ scene }) {
   return {
     onModelLoaded,
     mountDockControl,
+    getSafeAreaInset,
     onModeChange,
     onExplodeChange,
     onTourStep,
@@ -1145,9 +1283,12 @@ export function createTrumpetMechanismPlugin({ scene }) {
     isAnimating,
     getDebugApi: () => ({
       setValves: (v1, v2, v3) => setValves(v1, v2, v3, { immediate: true }),
-      setPopoverOpen,
+      setPopoverOpen: (open, opts) => setPopoverOpen(open, opts),
+      setPopoverMinimized,
       getStats: getCombinationStats,
       getValves: () => [...pressedValves],
+      getAirflowSegmentCount: () => airflowCurves.length,
+      getAirflowDetourCount: () => airflowCurves.filter((s) => s.isDetour).length,
     }),
   };
 }

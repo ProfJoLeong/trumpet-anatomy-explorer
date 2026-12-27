@@ -452,7 +452,17 @@ export async function createInstrumentViewer(mountEl, manifest) {
         const panelW = Math.min(guidedLayoutCfg.landscapeSidePanelWidthPx, w * 0.42);
         return { safeW: Math.max(160, w - panelW - 12), safeH: h };
       }
+      if (!state.tourMinimized) {
+        const cardW = Math.min(guidedLayoutCfg.desktopCardWidthPx || 296, w * 0.36);
+        return { safeW: Math.max(240, w - cardW - 24), safeH: h };
+      }
       return { safeW: w, safeH: h };
+    }
+    const pluginInset = plugin?.getSafeAreaInset?.({ width: w, height: h, mode }) || null;
+    if (pluginInset) {
+      const safeW = Math.max(160, w - (pluginInset.leftPx || 0) - (pluginInset.rightPx || 0));
+      const safeH = Math.max(140, h - (pluginInset.bottomPx || 0));
+      return { safeW, safeH };
     }
     if (window.innerWidth <= 960) {
       const sheetOpen = anatomyPanel.classList.contains('is-open');
@@ -492,17 +502,26 @@ export async function createInstrumentViewer(mountEl, manifest) {
           offsetX = -frac * w;
         }
       } else if (!state.tourMinimized) {
-        const frac = stepSafe.desktopX ?? guidedLayoutCfg.desktopOffsetXFraction;
+        const cardW = Math.min(guidedLayoutCfg.desktopCardWidthPx || 296, w * 0.36);
+        const frac = stepSafe.desktopX ?? Math.max(guidedLayoutCfg.desktopOffsetXFraction, (cardW / w) * 0.52);
         offsetX = -frac * w;
       }
-    } else if (window.innerWidth <= 960) {
-      const sheetOpen = anatomyPanel.classList.contains('is-open');
-      if (sheetOpen) {
-        const rectH = anatomyPanel.getBoundingClientRect().height;
-        const sheetH = rectH > 80 ? rectH : h * guidedLayoutCfg.mobilePartsSheetFraction;
-        offsetY = sheetH * 0.48;
-      } else {
-        offsetY = guidedLayoutCfg.mobileCollapsedBottomPx * 0.38;
+    } else {
+      const mode = getGuidedViewportMode();
+      const pluginInset = plugin?.getSafeAreaInset?.({ width: w, height: h, mode }) || null;
+      if (pluginInset) {
+        if (pluginInset.leftPx) offsetX = -pluginInset.leftPx * 0.52;
+        else if (pluginInset.rightPx) offsetX = pluginInset.rightPx * 0.52;
+        if (pluginInset.bottomPx) offsetY = pluginInset.bottomPx * 0.52;
+      } else if (window.innerWidth <= 960) {
+        const sheetOpen = anatomyPanel.classList.contains('is-open');
+        if (sheetOpen) {
+          const rectH = anatomyPanel.getBoundingClientRect().height;
+          const sheetH = rectH > 80 ? rectH : h * guidedLayoutCfg.mobilePartsSheetFraction;
+          offsetY = sheetH * 0.48;
+        } else {
+          offsetY = guidedLayoutCfg.mobileCollapsedBottomPx * 0.38;
+        }
       }
     }
 
@@ -1614,10 +1633,15 @@ export async function createInstrumentViewer(mountEl, manifest) {
     model = await loadInstrumentModel(manifest, renderer, { isMobile: isPhone });
     scene.add(model.root);
     scene.add(model.focusRingGroup);
-    plugin?.onModelLoaded?.({ model, scene, controls, requestRender, setViewMode, selectPart });
+    const notifySafeAreaChange = () => {
+      applyGuidedCameraViewOffset();
+      camera.updateProjectionMatrix();
+      requestRender(8);
+    };
+    plugin?.onModelLoaded?.({ model, scene, controls, requestRender, setViewMode, selectPart, animateCameraTo, notifySafeAreaChange });
     const dockSlotEl = q('#plugin-dock-slot');
     if (dockSlotEl && plugin && typeof plugin.mountDockControl === 'function') {
-      plugin.mountDockControl({ dockSlotEl, stageEl, requestRender, setViewMode, selectPart });
+      plugin.mountDockControl({ dockSlotEl, stageEl, requestRender, setViewMode, selectPart, animateCameraTo, notifySafeAreaChange });
     }
     syncOptionalToggleButtons();
     renderOneFrame();
