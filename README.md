@@ -19,12 +19,13 @@ Standalone interactive 3D B♭ piston trumpet anatomy explorer built on the reus
 - `src/instruments/trumpet/trumpetMechanismPlugin.js` — Brass valve/airflow mechanism plugin (authored internal valve geometry, spring compression, valve controls popover, dynamic airflow tubes/arrows, and physically accurate guided overlays).
 - `docs/instrument-explorer-rules.md` — Instrument Explorers Lane rules.
 
-## Attribution, Licence & Changes
+## Credits
 
-- **External 3D shell:** Grab3D Trumpet (`grab3d-trumpet.glb`, 5 nodes, 4 meshes, 8,724 triangles), licensed under **CC0 1.0 Universal (Public Domain Dedication)**. Attribution is not legally required, and Grab3D is credited here and in the app's About modal in appreciation.
-- **Material & texture changes:** All 12 photographic JPEG texture images embedded in the original Grab3D GLB were stripped to create `src/instruments/trumpet/assets/grab3d-trumpet-clean.glb` (288,132 bytes, 0 images/textures), preserving all 5 nodes, 4 meshes, and 8,724 triangles. Clean physically based materials are used throughout: lacquered brass, polished brass bell interior, silver/nickel-silver mouthpiece and trim, pearl finger-button inlays, dark felt, rubber bumper, and steel spring.
-- **Original authored geometry:** All internal valve anatomy (pistons with 6 ports & 3 passages, springs, spring barrels, valve guides, felts, rubber bumpers, top/bottom caps, valve stems, pearl inlays, casing ports), missing exterior fittings (2nd valve slide & outer tubes, 1st-slide thumb saddle, water key & cork, polished bell interior lining), and airflow/physics overlays are authored originally in `trumpetMechanismPlugin.js`.
-- **Reference notice:** Anatomical dimensions and valve history were cross-checked against public brass references (including Kuon trumpet anatomy data). No proprietary third-party CAD files (such as Pailler SolidWorks assemblies) are included in this repository or final bundle.
+- **3D model:** Trumpet by Grab3D, CC0 — modified (body split into components, clean materials replacing photographic textures, internal piston passages/springs/guides/felts authored, 2nd valve slide/saddle/water key and hollow mouthpiece authored)
+- **Initial research leads:** Microsoft Copilot — independently checked before use
+- **Research verification, model inspection and prompt engineering:** Muse
+- **App development:** Antigravity
+- **Human direction and final verification:** Prof Jo Leong
 
 ## Local Development & Build
 

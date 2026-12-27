@@ -66,28 +66,35 @@ export const trumpetManifest = {
         text: 'Step through the mechanism story—from lip buzz and piston passages to intonation slides, bell radiation, and valve history—or toggle Dimensions to inspect real-world measurements.',
       },
     ],
-    creditsHeading: 'Model Credits, Licence & Changes',
+    creditsHeading: 'Credits',
   },
 
   credits: {
-    modalTitle: 'Model Credits, Licence & Changes',
+    modalTitle: 'Credits',
     items: [
-      { label: 'External 3D shell', valueHtml: '<strong>Grab3D Trumpet</strong> (<code>grab3d-trumpet.glb</code>)' },
-      { label: 'Creator', valueHtml: '<strong>Grab3D</strong>' },
       {
-        label: 'Licence',
+        label: '3D model',
         valueHtml:
-          '<strong>CC0 1.0 Universal (Public Domain Dedication)</strong> &mdash; attribution not legally required; Grab3D is credited here in appreciation.',
+          'Trumpet by Grab3D, CC0 &mdash; modified (body split into components, clean materials replacing photographic textures, internal piston passages/springs/guides/felts authored, 2nd valve slide/saddle/water key and hollow mouthpiece authored)',
       },
       {
-        label: 'Internal mechanism & fittings',
-        valueHtml: '<strong>Original authored geometry</strong> (pistons with 6 ports &amp; 3 passages, springs, barrels, guides, felts, bumpers, caps, casing ports, 2nd valve slide, 1st-slide saddle, water key &amp; cork, bell interior lining, and airflow path).',
+        label: 'Initial research leads',
+        valueHtml: 'Microsoft Copilot &mdash; independently checked before use',
+      },
+      {
+        label: 'Research verification, model inspection and prompt engineering',
+        valueHtml: 'Muse',
+      },
+      {
+        label: 'App development',
+        valueHtml: 'Antigravity',
+      },
+      {
+        label: 'Human direction and final verification',
+        valueHtml: 'Prof Jo Leong',
       },
     ],
-    paragraphs: [
-      '<strong>Material &amp; texture changes:</strong> All 12 photographic JPEG texture images from the original Grab3D GLB were stripped so the bundle has zero external or embedded photographic image dependencies. Clean physically based materials were applied instead: lacquered brass, polished brass bell interior, silver/nickel-silver mouthpiece and trim, pearl finger-button inlays, dark felt, rubber bumper, and steel spring.',
-      '<strong>Reference notes:</strong> Anatomical dimensions and historical milestones were cross-checked against public brass acoustics references (including Kuon trumpet anatomy data). No third-party proprietary CAD geometry is included in this repository or bundle.',
-    ],
+    paragraphs: [],
   },
 
   features: {
