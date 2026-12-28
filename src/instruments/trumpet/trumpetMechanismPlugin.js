@@ -49,10 +49,12 @@ export function createTrumpetMechanismPlugin({ scene }) {
   }
 
   // Shared clean PBR materials (zero photographic texture images)
+  // Match Grab3D's lacquered_brass linear RGB [0.85, 0.67, 0.22] so authored slides/fittings blend seamlessly
+  const grabBrassColor = new THREE.Color().setRGB(0.85, 0.67, 0.22, THREE.LinearSRGBColorSpace);
   const mats = {
     brass: new THREE.MeshStandardMaterial({
       name: 'lacquered_brass_authored',
-      color: 0xd9ab38,
+      color: grabBrassColor,
       metalness: 0.88,
       roughness: 0.22,
       envMapIntensity: 1.05,
@@ -310,90 +312,97 @@ export function createTrumpetMechanismPlugin({ scene }) {
     pluginRoot.add(mainWaterKeyGroup);
     registerExplode(mainWaterKeyGroup, new THREE.Vector3(6.5, -1.8, 0), ['water-key']);
 
-    // 2b. Lengthened Realistic 3rd Valve Slide (~27 cm total loop, extending from X=+2.6 to bow apex X=+12.35)
-    // Replaces Grab3D's stubby 3rd slide so proportions match a real Bb trumpet (as seen in trumpeter reference photo)
+    // 2b. Realistic 3rd Valve Slide with curved-out knuckles (Z = -0.58 -> -2.95) keeping full clearance from
+    // Main Tuning Slide (Z >= -1.42) and Leadpipe (Z = -1.92) in all views (Side, Top, End-on, Taken Apart).
+    // At rest, the slide is FULLY INSERTED: outer lacquered brass tubes extend all the way to the U-bow ferrules,
+    // hiding the silver unplated inner slide legs inside until Taken Apart pulls the slide out!
     const slide3OuterMat = mats.brass.clone();
     const slide3InnerMat = mats.silver.clone();
     const slide3BowMat = mats.brass.clone();
     insideTranslucentMaterials.push(slide3OuterMat, slide3InnerMat, slide3BowMat);
 
+    // Outer stationary brass tubes with curved-out knuckles from Valve Casing 3 (X=+2.45, Z=-0.58) out to Z=-2.95,
+    // then running straight and parallel along X out to X=+9.95 (flush with the seated U-bow ferrules)
     const slide3OuterGroup = new THREE.Group();
     const s3OuterUpperCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(2.45, -4.58, -0.58),
-      new THREE.Vector3(5.2, -4.58, -1.08),
-      new THREE.Vector3(7.6, -4.58, -1.42),
+      new THREE.Vector3(3.05, -4.58, -1.55),
+      new THREE.Vector3(3.75, -4.58, -2.52),
+      new THREE.Vector3(4.55, -4.58, -2.95),
+      new THREE.Vector3(7.2, -4.58, -2.95),
+      new THREE.Vector3(9.95, -4.58, -2.95),
     ]);
     const s3OuterLowerCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(2.45, -7.18, -0.58),
-      new THREE.Vector3(5.2, -7.18, -1.08),
-      new THREE.Vector3(7.6, -7.18, -1.42),
+      new THREE.Vector3(3.05, -7.18, -1.55),
+      new THREE.Vector3(3.75, -7.18, -2.52),
+      new THREE.Vector3(4.55, -7.18, -2.95),
+      new THREE.Vector3(7.2, -7.18, -2.95),
+      new THREE.Vector3(9.95, -7.18, -2.95),
     ]);
-    const s3OuterUpper = new THREE.Mesh(new THREE.TubeGeometry(s3OuterUpperCurve, 20, 0.59, 16, false), slide3OuterMat);
-    const s3OuterLower = new THREE.Mesh(new THREE.TubeGeometry(s3OuterLowerCurve, 20, 0.59, 16, false), slide3OuterMat);
-    // Slide-stop brace connecting outer 3rd slide legs
-    const s3OuterBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.5, 10), mats.brass.clone());
-    s3OuterBrace.position.set(6.4, -5.88, -1.26);
-    for (const m of [s3OuterUpper, s3OuterLower, s3OuterBrace]) {
+    const s3OuterUpper = new THREE.Mesh(new THREE.TubeGeometry(s3OuterUpperCurve, 28, 0.56, 16, false), slide3OuterMat);
+    const s3OuterLower = new THREE.Mesh(new THREE.TubeGeometry(s3OuterLowerCurve, 28, 0.56, 16, false), slide3OuterMat);
+    // Brass ferrule rings at the ends of the outer tubes
+    const s3OuterFerruleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.36, 16), mats.brass.clone());
+    s3OuterFerruleTop.rotation.z = Math.PI / 2;
+    s3OuterFerruleTop.position.set(9.85, -4.58, -2.95);
+    const s3OuterFerruleBot = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.36, 16), mats.brass.clone());
+    s3OuterFerruleBot.rotation.z = Math.PI / 2;
+    s3OuterFerruleBot.position.set(9.85, -7.18, -2.95);
+    // Slide brace connecting outer 3rd slide legs
+    const s3OuterBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.45, 10), mats.brass.clone());
+    s3OuterBrace.position.set(6.4, -5.88, -2.95);
+    for (const m of [s3OuterUpper, s3OuterLower, s3OuterFerruleTop, s3OuterFerruleBot, s3OuterBrace]) {
       tagMesh(m, 'valve-slide-3');
       slide3OuterGroup.add(m);
     }
     pluginRoot.add(slide3OuterGroup);
 
+    // Removable 3rd-slide crook: silver unplated inner legs (radius 0.48, completely hidden inside the 0.56 outer
+    // brass tubes at rest, X=+5.0..+9.95) + lacquered brass U-bow (X=+9.95 -> bow apex X=+11.45, Z=-2.95)
     const slide3InnerGroup = new THREE.Group();
-    const s3InnerUpperCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(6.8, -4.58, -1.32),
-      new THREE.Vector3(9.4, -4.58, -1.52),
-      new THREE.Vector3(10.8, -4.62, -1.58),
-    ]);
-    const s3InnerLowerCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(6.8, -7.18, -1.32),
-      new THREE.Vector3(9.4, -7.18, -1.52),
-      new THREE.Vector3(10.8, -7.14, -1.58),
-    ]);
+    const s3InnerUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 4.95, 16), slide3InnerMat);
+    s3InnerUpper.rotation.z = Math.PI / 2;
+    s3InnerUpper.position.set(7.48, -4.58, -2.95);
+    const s3InnerLower = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 4.95, 16), slide3InnerMat);
+    s3InnerLower.rotation.z = Math.PI / 2;
+    s3InnerLower.position.set(7.48, -7.18, -2.95);
     const s3BowCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(10.65, -4.6, -1.58),
-      new THREE.Vector3(11.65, -4.85, -1.6),
-      new THREE.Vector3(12.22, -5.38, -1.6),
-      new THREE.Vector3(12.38, -5.88, -1.6),
-      new THREE.Vector3(12.22, -6.38, -1.6),
-      new THREE.Vector3(11.65, -6.91, -1.6),
-      new THREE.Vector3(10.65, -7.16, -1.58),
+      new THREE.Vector3(9.9, -4.58, -2.95),
+      new THREE.Vector3(10.75, -4.78, -2.95),
+      new THREE.Vector3(11.3, -5.34, -2.95),
+      new THREE.Vector3(11.45, -5.88, -2.95),
+      new THREE.Vector3(11.3, -6.42, -2.95),
+      new THREE.Vector3(10.75, -6.98, -2.95),
+      new THREE.Vector3(9.9, -7.18, -2.95),
     ]);
-    const s3InnerUpper = new THREE.Mesh(new THREE.TubeGeometry(s3InnerUpperCurve, 18, 0.51, 16, false), slide3InnerMat);
-    const s3InnerLower = new THREE.Mesh(new THREE.TubeGeometry(s3InnerLowerCurve, 18, 0.51, 16, false), slide3InnerMat);
-    const s3Bow = new THREE.Mesh(new THREE.TubeGeometry(s3BowCurve, 28, 0.58, 16, false), slide3BowMat);
-    const s3FerruleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 16), mats.silver.clone());
-    s3FerruleTop.rotation.z = Math.PI / 2;
-    s3FerruleTop.position.set(10.65, -4.6, -1.58);
-    const s3FerruleBot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 16), mats.silver.clone());
-    s3FerruleBot.rotation.z = Math.PI / 2;
-    s3FerruleBot.position.set(10.65, -7.16, -1.58);
-    for (const m of [s3InnerUpper, s3InnerLower, s3Bow, s3FerruleTop, s3FerruleBot]) {
+    const s3Bow = new THREE.Mesh(new THREE.TubeGeometry(s3BowCurve, 28, 0.56, 16, false), slide3BowMat);
+    for (const m of [s3InnerUpper, s3InnerLower, s3Bow]) {
       tagMesh(m, 'valve-slide-3');
       slide3InnerGroup.add(m);
     }
     pluginRoot.add(slide3InnerGroup);
-    registerExplode(slide3InnerGroup, new THREE.Vector3(6.8, 0, 0), ['valve-slide-3']);
+    registerExplode(slide3InnerGroup, new THREE.Vector3(5.6, 0, 0), ['valve-slide-3']);
 
-    // 2c. Third-Slide Finger Ring mounted ON TOP of the 3rd valve slide (for in-play tuning extension with left ring finger)
+    // 2c. Third-Slide Finger Ring mounted ON TOP of the 3rd valve slide (Z = -2.95, realistic scale, zero clipping in Whole or Taken Apart)
     const thirdRingGroup = new THREE.Group();
-    thirdRingGroup.position.set(8.6, -4.58, -1.48);
-    const trMount = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.45, 12), mats.brass.clone());
-    trMount.position.set(0, 0.52, 0);
-    const trRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.16, 14, 32), mats.brass.clone());
+    thirdRingGroup.position.set(9.85, -4.58, -2.95);
+    const trMount = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.42, 12), mats.brass.clone());
+    trMount.position.set(0, 0.68, 0);
+    const trRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.13, 14, 32), mats.brass.clone());
     trRing.position.set(0, 1.48, 0);
     for (const m of [trMount, trRing]) {
       tagMesh(m, 'third-slide-ring');
       thirdRingGroup.add(m);
     }
     pluginRoot.add(thirdRingGroup);
-    registerExplode(thirdRingGroup, new THREE.Vector3(6.8, 0, 0), ['third-slide-ring']);
+    registerExplode(thirdRingGroup, new THREE.Vector3(5.6, 0, 0), ['third-slide-ring']);
 
-    // 2d. Third-Slide Water Key & Cork (flush on underside of the lengthened 3rd valve slide bow at Y = -7.18)
+    // 2d. Third-Slide Water Key & Cork (flush on underside of the 3rd valve slide bow at Y = -7.18, Z = -2.95)
     const thirdWaterKeyGroup = buildWaterKeyAssembly('third-slide-water-key');
-    thirdWaterKeyGroup.position.set(10.05, -7.68, -1.58);
+    thirdWaterKeyGroup.position.set(9.45, -7.66, -2.95);
     pluginRoot.add(thirdWaterKeyGroup);
-    registerExplode(thirdWaterKeyGroup, new THREE.Vector3(6.8, -1.8, 0), ['third-slide-water-key']);
+    registerExplode(thirdWaterKeyGroup, new THREE.Vector3(5.6, -1.4, 0), ['third-slide-water-key']);
 
     // 3. First-slide thumb saddle centered cleanly ON TOP of 1st valve slide upper tube (Y = -3.99, Z = -1.52)
     const saddleGroup = new THREE.Group();
@@ -676,28 +685,30 @@ export function createTrumpetMechanismPlugin({ scene }) {
       ],
     });
 
-    // Valve 3: open straight-through OR detour along exact lengthened 3rd valve slide centreline (X=+2.45 -> +12.38)
+    // Valve 3: open straight-through OR detour along exact curved-out 3rd valve slide centreline (Z=-0.58 -> -2.95, bow X=+11.45)
     if (pressedValves[2]) {
       segments.push({
         isDetour: true,
         points: [
           new THREE.Vector3(3.15, -5.6, -0.26),
           new THREE.Vector3(2.19, -4.65, -0.42),
-          new THREE.Vector3(2.8, -4.58, -0.65),
-          new THREE.Vector3(5.2, -4.58, -1.08),
-          new THREE.Vector3(7.6, -4.58, -1.42),
-          new THREE.Vector3(9.8, -4.59, -1.55),
-          new THREE.Vector3(10.85, -4.62, -1.58),
-          new THREE.Vector3(11.7, -4.88, -1.6),
-          new THREE.Vector3(12.24, -5.4, -1.6),
-          new THREE.Vector3(12.38, -5.88, -1.6),
-          new THREE.Vector3(12.24, -6.36, -1.6),
-          new THREE.Vector3(11.7, -6.88, -1.6),
-          new THREE.Vector3(10.85, -7.14, -1.58),
-          new THREE.Vector3(9.8, -7.17, -1.55),
-          new THREE.Vector3(7.6, -7.18, -1.42),
-          new THREE.Vector3(5.2, -7.18, -1.08),
-          new THREE.Vector3(2.8, -7.18, -0.65),
+          new THREE.Vector3(2.65, -4.58, -0.82),
+          new THREE.Vector3(3.05, -4.58, -1.55),
+          new THREE.Vector3(3.75, -4.58, -2.52),
+          new THREE.Vector3(4.55, -4.58, -2.95),
+          new THREE.Vector3(7.4, -4.58, -2.95),
+          new THREE.Vector3(9.9, -4.58, -2.95),
+          new THREE.Vector3(10.75, -4.78, -2.95),
+          new THREE.Vector3(11.3, -5.34, -2.95),
+          new THREE.Vector3(11.45, -5.88, -2.95),
+          new THREE.Vector3(11.3, -6.42, -2.95),
+          new THREE.Vector3(10.75, -6.98, -2.95),
+          new THREE.Vector3(9.9, -7.18, -2.95),
+          new THREE.Vector3(7.4, -7.18, -2.95),
+          new THREE.Vector3(4.55, -7.18, -2.95),
+          new THREE.Vector3(3.75, -7.18, -2.52),
+          new THREE.Vector3(3.05, -7.18, -1.55),
+          new THREE.Vector3(2.65, -7.18, -0.82),
           new THREE.Vector3(2.19, -6.1, -0.35),
           new THREE.Vector3(1.1, -4.9, -0.32),
         ],
@@ -996,8 +1007,8 @@ export function createTrumpetMechanismPlugin({ scene }) {
       goldArrowMat
     );
     const slide3Arrow = makeDoubleArrow(
-      new THREE.Vector3(12.8, -5.88, -1.6),
-      new THREE.Vector3(16.4, -5.88, -1.6),
+      new THREE.Vector3(11.9, -5.88, -2.95),
+      new THREE.Vector3(15.4, -5.88, -2.95),
       tealArrowMat
     );
     sIntonation.add(slide1Arrow, slide3Arrow);
