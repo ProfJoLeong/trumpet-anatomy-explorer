@@ -38,3 +38,9 @@ npm run build
 ```
 
 The standalone single-file HTML bundle is built to `dist/index.html`.
+
+## Copyright
+
+© 2026 Jo L. All rights reserved.
+
+No license is granted for the original code and content in this repository. This repository is public so the site can be hosted on GitHub Pages; except as noted below, the code and content may not be reproduced, re-uploaded, or distributed in any form without written permission. The trumpet shell model is from Grab3D under CC0; that model remains available under CC0.
